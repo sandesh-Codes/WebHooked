@@ -1,0 +1,1 @@
+ALTER TABLE events ADD COLUMN merchant_id UUID REFERENCES merchants(id);

@@ -1,0 +1,1 @@
+ALTER TABLE events ALTER COLUMN merchant_id SET NOT NULL;

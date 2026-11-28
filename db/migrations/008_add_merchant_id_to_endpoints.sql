@@ -1,0 +1,1 @@
+ALTER TABLE endpoints ADD COLUMN merchant_id UUID REFERENCES merchants(id);

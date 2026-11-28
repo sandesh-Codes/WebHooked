@@ -1,0 +1,1 @@
+ALTER TABLE endpoints ALTER COLUMN merchant_id SET NOT NULL;
