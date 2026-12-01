@@ -13,9 +13,9 @@ const port = 3000;
 
 app.use("/health", healthRouter)
 
-app.use("/endpoints", endpointsRouter)
+app.use("/endpoints", requireApiKey, endpointsRouter)
 
-app.use("/events", eventsRouter)
+app.use("/events", requireApiKey, eventsRouter)
 
 const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   const status =
