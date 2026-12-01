@@ -4,6 +4,7 @@ import { SERVICE_NAME } from "@my-project/shared";
 import { healthRouter } from "./routes/health.js";
 import { endpointsRouter } from "./routes/endpoints.js";
 import { eventsRouter } from "./routes/events.js";
+import { requireApiKey } from "./middleware/auth.js";
 
 const app = express();
 app.use(express.json());
