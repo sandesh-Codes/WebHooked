@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { pool } from "../db.js";
 import { randomBytes } from "node:crypto";
+import { isUuid } from "../validate.js";
 
 export const endpointsRouter = Router();
 
@@ -15,10 +16,10 @@ endpointsRouter.post("/", async (req, res) => {
     res.status(400).json({ error: "url is required" });
     return;
   }
-  if (typeof merchant_id !== "string") {
-    res.status(400).json({ error: "merchant_id is required" });
-    return;
-  }
+  if (!isUuid(merchant_id)) {
+      res.status(400).json({ error: "invalid merchant_id" });
+      return;
+    }
 
   const owned = await pool.query(
     "SELECT id FROM merchants WHERE id = $1 AND customer_id = $2",

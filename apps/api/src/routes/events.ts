@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { pool } from "../db.js";
+import { isUuid } from "../validate.js";
 
 export const eventsRouter = Router();
 
@@ -14,8 +15,8 @@ eventsRouter.post("/", async (req, res) => {
     res.status(400).json({ error: "type and payload are required" });
     return;
   }
-  if (typeof merchant_id !== "string") {
-    res.status(400).json({ error: "merchant_id is required" });
+  if (!isUuid(merchant_id)) {
+    res.status(400).json({ error: "invalid merchant_id" });
     return;
   }
 
