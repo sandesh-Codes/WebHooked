@@ -5,18 +5,37 @@ import { randomBytes } from "node:crypto";
 export const endpointsRouter = Router();
 
 endpointsRouter.post("/", async (req, res) => {
-  const { url } = req.body as { url?: string };
+  const { url, merchant_id } = (req.body ?? {}) as {
+    url?: unknown;
+    merchant_id?: unknown;
+  };
 
-  if (!url) {
+
+  if (typeof url !== "string" || url.trim() === "") {
     res.status(400).json({ error: "url is required" });
+    return;
+  }
+  if (typeof merchant_id !== "string") {
+    res.status(400).json({ error: "merchant_id is required" });
+    return;
+  }
+
+  const owned = await pool.query(
+    "SELECT id FROM merchants WHERE id = $1 AND customer_id = $2",
+    [merchant_id, req.customer!.id],
+  );
+  if (owned.rows.length === 0) {
+    res.status(404).json({ error: "merchant not found" });
     return;
   }
 
   const secret = randomBytes(24).toString("hex");
 
-  const result = await pool.query(
-    "INSERT INTO endpoints (url, secret) VALUES ($1, $2) RETURNING id, url, secret, is_active, created_at",
-    [url, secret],
+   const result = await pool.query(
+    `INSERT INTO endpoints (merchant_id, url, secret)
+     VALUES ($1, $2, $3)
+     RETURNING id, merchant_id, url, secret, is_active, created_at`,
+    [merchant_id, url.trim(), secret],
   );
 
   res.status(201).json(result.rows[0]);
