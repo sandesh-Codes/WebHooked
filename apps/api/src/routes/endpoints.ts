@@ -22,9 +22,14 @@ endpointsRouter.post("/", async (req, res) => {
   res.status(201).json(result.rows[0]);
 });
 
-endpointsRouter.get("/", async (_req, res) => {
+endpointsRouter.get("/", async (req, res) => {
   const result = await pool.query(
-    "SELECT id, url, is_active, created_at FROM endpoints ORDER BY created_at DESC",
+    `SELECT e.id, e.url, e.is_active, e.created_at
+     FROM endpoints e
+     JOIN merchants m ON m.id = e.merchant_id
+     WHERE m.customer_id = $1
+     ORDER BY e.created_at DESC`,
+    [req.customer!.id],
   );
 
   res.json(result.rows);
