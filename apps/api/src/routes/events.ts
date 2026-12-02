@@ -4,10 +4,27 @@ import { pool } from "../db.js";
 export const eventsRouter = Router();
 
 eventsRouter.post("/", async (req, res) => {
-  const { type, payload } = req.body;
+   const { type, payload, merchant_id } = (req.body ?? {}) as {
+    type?: unknown;
+    payload?: unknown;
+    merchant_id?: unknown;
+  };
 
-  if (!type || payload === undefined) {
+   if (typeof type !== "string" || type.trim() === "" || payload === undefined) {
     res.status(400).json({ error: "type and payload are required" });
+    return;
+  }
+  if (typeof merchant_id !== "string") {
+    res.status(400).json({ error: "merchant_id is required" });
+    return;
+  }
+
+  const owned = await pool.query(
+    "SELECT id FROM merchants WHERE id = $1 AND customer_id = $2",
+    [merchant_id, req.customer!.id],
+  );
+  if (owned.rows.length === 0) {
+    res.status(404).json({ error: "merchant not found" });
     return;
   }
 
@@ -16,17 +33,18 @@ eventsRouter.post("/", async (req, res) => {
     await client.query("BEGIN");
     
     const eventResult = await client.query(
-      `INSERT INTO events (type, payload)
-       VALUES ($1, $2)
-       RETURNING id, type, payload, created_at`,
-      [type, payload],
+      `INSERT INTO events (merchant_id, type, payload)
+       VALUES ($1, $2, $3)
+       RETURNING id, merchant_id, type, payload, created_at`,
+      [merchant_id, type, payload],
     );
     const event = eventResult.rows[0];
 
     const deliveryResult = await client.query(
       `INSERT INTO deliveries (event_id, endpoint_id)
-      SELECT $1, id FROM endpoints WHERE is_active = true`,
-      [event.id],
+      SELECT $1, id FROM endpoints 
+      WHERE merchant_id = $2 AND is_active = true`,
+      [event.id, merchant_id],
     );
     
     await client.query("COMMIT");
