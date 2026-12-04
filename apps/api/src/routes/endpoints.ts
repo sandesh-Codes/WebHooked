@@ -2,6 +2,7 @@ import { Router } from "express";
 import { pool } from "../db.js";
 import { randomBytes } from "node:crypto";
 import { isUuid } from "../validate.js";
+import { isHttpUrl } from "../validate.js";
 
 export const endpointsRouter = Router();
 
@@ -12,10 +13,10 @@ endpointsRouter.post("/", async (req, res) => {
   };
 
 
-  if (typeof url !== "string" || url.trim() === "") {
-    res.status(400).json({ error: "url is required" });
-    return;
-  }
+  if (typeof url !== "string" || !isHttpUrl(url.trim())) {
+  res.status(400).json({ error: "url must be a valid http or https address" });
+  return;
+}
   if (!isUuid(merchant_id)) {
       res.status(400).json({ error: "invalid merchant_id" });
       return;
