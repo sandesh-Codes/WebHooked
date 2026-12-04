@@ -60,3 +60,17 @@ eventsRouter.post("/", async (req, res) => {
     client.release();
   }
 });
+
+eventsRouter.get("/", async (req, res) => {
+  const result = await pool.query(
+    `SELECT ev.id, ev.merchant_id, ev.type, ev.payload, ev.created_at
+     FROM events ev
+     JOIN merchants m ON m.id = ev.merchant_id
+     WHERE m.customer_id = $1
+     ORDER BY ev.created_at DESC
+     LIMIT 50`,
+    [req.customer!.id],
+  );
+
+  res.json(result.rows);
+});
