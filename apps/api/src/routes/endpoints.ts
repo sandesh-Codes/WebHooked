@@ -55,3 +55,33 @@ endpointsRouter.get("/", async (req, res) => {
 
   res.json(result.rows);
 });
+
+endpointsRouter.patch("/:id", async (req, res) => {
+  const id = req.params.id;
+  const { is_active } = (req.body ?? {}) as { is_active?: unknown };
+
+  if (!isUuid(id)) {
+    res.status(400).json({ error: "invalid endpoint id" });
+    return;
+  }
+  if (typeof is_active !== "boolean") {
+    res.status(400).json({ error: "is_active must be true or false" });
+    return;
+  }
+
+  const result = await pool.query(
+    `UPDATE endpoints e
+     SET is_active = $1
+     FROM merchants m
+     WHERE e.id = $2 AND m.id = e.merchant_id AND m.customer_id = $3
+     RETURNING e.id, e.merchant_id, e.url, e.is_active, e.created_at`,
+    [is_active, id, req.customer!.id],
+  );
+
+  if (result.rows.length === 0) {
+    res.status(404).json({ error: "endpoint not found" });
+    return;
+  }
+
+  res.json(result.rows[0]);
+});
