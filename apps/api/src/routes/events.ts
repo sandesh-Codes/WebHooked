@@ -108,3 +108,33 @@ eventsRouter.get("/:id", async (req, res) => {
 
   res.json({ event, deliveries: deliveriesResult.rows });
 });
+
+eventsRouter.post("/:eventId/deliveries/:deliveryId/retry", async (req, res) => {
+  const { eventId, deliveryId } = req.params;
+
+  if (!isUuid(eventId) || !isUuid(deliveryId)) {
+    res.status(400).json({ error: "invalid id" });
+    return;
+  }
+
+  const result = await pool.query(
+    `UPDATE deliveries d
+     SET status = 'pending', next_attempt_at = now(), attempt_count = 0
+     FROM events ev, merchants m
+     WHERE d.id = $1
+       AND d.event_id = $2
+       AND ev.id = d.event_id
+       AND m.id = ev.merchant_id
+       AND m.customer_id = $3
+       AND d.status = 'failed'
+     RETURNING d.id, d.event_id, d.endpoint_id, d.status, d.attempt_count, d.next_attempt_at, d.last_error`,
+    [deliveryId, eventId, req.customer!.id],
+  );
+
+  if (result.rows.length === 0) {
+    res.status(404).json({ error: "failed delivery not found" });
+    return;
+  }
+
+  res.json(result.rows[0]);
+});
