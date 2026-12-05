@@ -22,12 +22,15 @@ function sleep(ms: number): Promise<void> {
 async function processOne(): Promise<boolean> {
   const result = await pool.query(
     `WITH claimed AS (
-       SELECT id
-       FROM deliveries
-       WHERE status = 'pending' AND next_attempt_at <= now()
-       ORDER BY next_attempt_at
+       SELECT d.id
+       FROM deliveries d
+       JOIN endpoints ce ON ce.id = d.endpoint_id
+       WHERE d.status = 'pending'
+        AND d.next_attempt_at <= now()
+        AND ce.is_active = true
+       ORDER BY d.next_attempt_at
        LIMIT 1
-       FOR UPDATE SKIP LOCKED
+       FOR UPDATE OF d SKIP LOCKED
      ),
      leased AS (
        UPDATE deliveries d
