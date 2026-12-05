@@ -3,24 +3,24 @@ import { pool } from "../db.js";
 import { randomBytes } from "node:crypto";
 import { isUuid } from "../validate.js";
 import { isHttpUrl } from "../validate.js";
+import { z } from "zod";
+
+const createEndpointBody = z.object({
+  url: z.string().trim().refine(isHttpUrl),
+  merchant_id: z.guid(),
+});
 
 export const endpointsRouter = Router();
 
 endpointsRouter.post("/", async (req, res) => {
-  const { url, merchant_id } = (req.body ?? {}) as {
-    url?: unknown;
-    merchant_id?: unknown;
-  };
+  const parsed = createEndpointBody.safeParse(req.body ?? {});
 
-
-  if (typeof url !== "string" || !isHttpUrl(url.trim())) {
-  res.status(400).json({ error: "url must be a valid http or https address" });
+  if (!parsed.success) {
+  res.status(400).json({ error: "url and merchant_id are required and must be valid" });
   return;
 }
-  if (!isUuid(merchant_id)) {
-      res.status(400).json({ error: "invalid merchant_id" });
-      return;
-    }
+
+const { url, merchant_id } = parsed.data;
 
   const owned = await pool.query(
     "SELECT id FROM merchants WHERE id = $1 AND customer_id = $2",
@@ -37,7 +37,7 @@ endpointsRouter.post("/", async (req, res) => {
     `INSERT INTO endpoints (merchant_id, url, secret)
      VALUES ($1, $2, $3)
      RETURNING id, merchant_id, url, secret, is_active, created_at`,
-    [merchant_id, url.trim(), secret],
+    [merchant_id, url, secret],
   );
 
   res.status(201).json(result.rows[0]);
