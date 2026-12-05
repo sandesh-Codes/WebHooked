@@ -74,3 +74,37 @@ eventsRouter.get("/", async (req, res) => {
 
   res.json(result.rows);
 });
+
+
+eventsRouter.get("/:id", async (req, res) => {
+  const id = req.params.id;
+
+  if (!isUuid(id)) {
+    res.status(400).json({ error: "invalid event id" });
+    return;
+  }
+
+  const eventResult = await pool.query(
+    `SELECT ev.id, ev.merchant_id, ev.type, ev.payload, ev.created_at
+     FROM events ev
+     JOIN merchants m ON m.id = ev.merchant_id
+     WHERE ev.id = $1 AND m.customer_id = $2`,
+    [id, req.customer!.id],
+  );
+
+  const event = eventResult.rows[0];
+  if (!event) {
+    res.status(404).json({ error: "event not found" });
+    return;
+  }
+
+  const deliveriesResult = await pool.query(
+    `SELECT id, endpoint_id, status, attempt_count, next_attempt_at, last_error, created_at
+     FROM deliveries
+     WHERE event_id = $1
+     ORDER BY created_at`,
+    [event.id],
+  );
+
+  res.json({ event, deliveries: deliveriesResult.rows });
+});
