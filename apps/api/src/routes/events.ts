@@ -1,24 +1,29 @@
 import { Router } from "express";
 import { pool } from "../db.js";
 import { isUuid } from "../validate.js";
+import { z } from "zod";
+
+const createEventBody = z.object({
+  type: z.string().trim().min(1),
+  merchant_id: z.guid(),
+  payload: z.unknown().refine((v) => v !== undefined),
+});
 
 export const eventsRouter = Router();
 
 eventsRouter.post("/", async (req, res) => {
-   const { type, payload, merchant_id } = (req.body ?? {}) as {
-    type?: unknown;
-    payload?: unknown;
-    merchant_id?: unknown;
-  };
+  const parsed = createEventBody.safeParse(req.body ?? {});
 
-   if (typeof type !== "string" || type.trim() === "" || payload === undefined) {
-    res.status(400).json({ error: "type and payload are required" });
+  if (!parsed.success) {
+    res
+      .status(400)
+      .json({
+        error: "type, merchant_id and payload are required and must be valid",
+      });
     return;
   }
-  if (!isUuid(merchant_id)) {
-    res.status(400).json({ error: "invalid merchant_id" });
-    return;
-  }
+
+  const { type, merchant_id, payload } = parsed.data;
 
   const owned = await pool.query(
     "SELECT id FROM merchants WHERE id = $1 AND customer_id = $2",
@@ -32,7 +37,7 @@ eventsRouter.post("/", async (req, res) => {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    
+
     const eventResult = await client.query(
       `INSERT INTO events (merchant_id, type, payload)
        VALUES ($1, $2, $3)
@@ -47,12 +52,12 @@ eventsRouter.post("/", async (req, res) => {
       WHERE merchant_id = $2 AND is_active = true`,
       [event.id, merchant_id],
     );
-    
+
     await client.query("COMMIT");
-    
+
     res
-    .status(201)
-    .json({ event, deliveries_created: deliveryResult.rowCount });
+      .status(201)
+      .json({ event, deliveries_created: deliveryResult.rowCount });
   } catch (err) {
     await client.query("ROLLBACK");
     throw err;
@@ -74,7 +79,6 @@ eventsRouter.get("/", async (req, res) => {
 
   res.json(result.rows);
 });
-
 
 eventsRouter.get("/:id", async (req, res) => {
   const id = req.params.id;
@@ -109,16 +113,18 @@ eventsRouter.get("/:id", async (req, res) => {
   res.json({ event, deliveries: deliveriesResult.rows });
 });
 
-eventsRouter.post("/:eventId/deliveries/:deliveryId/retry", async (req, res) => {
-  const { eventId, deliveryId } = req.params;
+eventsRouter.post(
+  "/:eventId/deliveries/:deliveryId/retry",
+  async (req, res) => {
+    const { eventId, deliveryId } = req.params;
 
-  if (!isUuid(eventId) || !isUuid(deliveryId)) {
-    res.status(400).json({ error: "invalid id" });
-    return;
-  }
+    if (!isUuid(eventId) || !isUuid(deliveryId)) {
+      res.status(400).json({ error: "invalid id" });
+      return;
+    }
 
-  const result = await pool.query(
-    `UPDATE deliveries d
+    const result = await pool.query(
+      `UPDATE deliveries d
      SET status = 'pending', next_attempt_at = now(), attempt_count = 0
      FROM events ev, merchants m
      WHERE d.id = $1
@@ -128,13 +134,14 @@ eventsRouter.post("/:eventId/deliveries/:deliveryId/retry", async (req, res) => 
        AND m.customer_id = $3
        AND d.status = 'failed'
      RETURNING d.id, d.event_id, d.endpoint_id, d.status, d.attempt_count, d.next_attempt_at, d.last_error`,
-    [deliveryId, eventId, req.customer!.id],
-  );
+      [deliveryId, eventId, req.customer!.id],
+    );
 
-  if (result.rows.length === 0) {
-    res.status(404).json({ error: "failed delivery not found" });
-    return;
-  }
+    if (result.rows.length === 0) {
+      res.status(404).json({ error: "failed delivery not found" });
+      return;
+    }
 
-  res.json(result.rows[0]);
-});
+    res.json(result.rows[0]);
+  },
+);
