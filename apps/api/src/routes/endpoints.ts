@@ -1,13 +1,16 @@
 import { Router } from "express";
 import { pool } from "../db.js";
 import { randomBytes } from "node:crypto";
-import { isUuid } from "../validate.js";
 import { isHttpUrl } from "../validate.js";
 import { z } from "zod";
 
 const createEndpointBody = z.object({
   url: z.string().trim().refine(isHttpUrl),
   merchant_id: z.guid(),
+});
+
+const updateEndpointBody = z.object({
+  is_active: z.boolean(),
 });
 
 export const endpointsRouter = Router();
@@ -57,17 +60,17 @@ endpointsRouter.get("/", async (req, res) => {
 });
 
 endpointsRouter.patch("/:id", async (req, res) => {
-  const id = req.params.id;
-  const { is_active } = (req.body ?? {}) as { is_active?: unknown };
+  const id = z.guid().safeParse(req.params.id);
+  const body = updateEndpointBody.safeParse(req.body ?? {});
 
-  if (!isUuid(id)) {
-    res.status(400).json({ error: "invalid endpoint id" });
-    return;
-  }
-  if (typeof is_active !== "boolean") {
-    res.status(400).json({ error: "is_active must be true or false" });
-    return;
-  }
+ if (!id.success) {
+  res.status(400).json({ error: "invalid endpoint id" });
+  return;
+}
+if (!body.success) {
+  res.status(400).json({ error: "is_active must be true or false" });
+  return;
+}
 
   const result = await pool.query(
     `UPDATE endpoints e
@@ -75,7 +78,7 @@ endpointsRouter.patch("/:id", async (req, res) => {
      FROM merchants m
      WHERE e.id = $2 AND m.id = e.merchant_id AND m.customer_id = $3
      RETURNING e.id, e.merchant_id, e.url, e.is_active, e.created_at`,
-    [is_active, id, req.customer!.id],
+    [body.data.is_active, id.data, req.customer!.id],
   );
 
   if (result.rows.length === 0) {
