@@ -1,6 +1,5 @@
 import { Router } from "express";
 import { pool } from "../db.js";
-import { isUuid } from "../validate.js";
 import { z } from "zod";
 
 const createEventBody = z.object({
@@ -15,11 +14,9 @@ eventsRouter.post("/", async (req, res) => {
   const parsed = createEventBody.safeParse(req.body ?? {});
 
   if (!parsed.success) {
-    res
-      .status(400)
-      .json({
-        error: "type, merchant_id and payload are required and must be valid",
-      });
+    res.status(400).json({
+      error: "type, merchant_id and payload are required and must be valid",
+    });
     return;
   }
 
@@ -81,9 +78,9 @@ eventsRouter.get("/", async (req, res) => {
 });
 
 eventsRouter.get("/:id", async (req, res) => {
-  const id = req.params.id;
+  const id = z.guid().safeParse(req.params.id);
 
-  if (!isUuid(id)) {
+  if (!id.success) {
     res.status(400).json({ error: "invalid event id" });
     return;
   }
@@ -93,7 +90,7 @@ eventsRouter.get("/:id", async (req, res) => {
      FROM events ev
      JOIN merchants m ON m.id = ev.merchant_id
      WHERE ev.id = $1 AND m.customer_id = $2`,
-    [id, req.customer!.id],
+    [id.data, req.customer!.id],
   );
 
   const event = eventResult.rows[0];
@@ -116,9 +113,10 @@ eventsRouter.get("/:id", async (req, res) => {
 eventsRouter.post(
   "/:eventId/deliveries/:deliveryId/retry",
   async (req, res) => {
-    const { eventId, deliveryId } = req.params;
+    const eventId = z.guid().safeParse(req.params.eventId);
+    const deliveryId = z.guid().safeParse(req.params.deliveryId);
 
-    if (!isUuid(eventId) || !isUuid(deliveryId)) {
+    if (!eventId.success || !deliveryId.success) {
       res.status(400).json({ error: "invalid id" });
       return;
     }
@@ -134,7 +132,7 @@ eventsRouter.post(
        AND m.customer_id = $3
        AND d.status = 'failed'
      RETURNING d.id, d.event_id, d.endpoint_id, d.status, d.attempt_count, d.next_attempt_at, d.last_error`,
-      [deliveryId, eventId, req.customer!.id],
+      [deliveryId.data, eventId.data, req.customer!.id],
     );
 
     if (result.rows.length === 0) {
