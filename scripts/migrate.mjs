@@ -7,6 +7,13 @@ const migrationsDirectory = path.resolve("db", "migrations");
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 
 async function main() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS schema_migrations (
+      filename TEXT PRIMARY KEY,
+      applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `);
+  
   const filenamesRows = await pool.query(
     "SELECT filename FROM schema_migrations",
   );
