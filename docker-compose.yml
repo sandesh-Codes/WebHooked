@@ -38,6 +38,16 @@ services:
       postgres:
         condition: service_healthy
 
+  worker:
+    build:
+      context: .
+      dockerfile: apps/worker/Dockerfile
+    environment:
+      DATABASE_URL: postgres://webhook:webhook@postgres:5432/webhook_dev
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
 
 volumes:
   postgres_data:

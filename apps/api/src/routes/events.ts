@@ -39,7 +39,7 @@ eventsRouter.post("/", async (req, res) => {
       `INSERT INTO events (merchant_id, type, payload)
        VALUES ($1, $2, $3)
        RETURNING id, merchant_id, type, payload, created_at`,
-      [merchant_id, type, payload],
+      [merchant_id, type, JSON.stringify(payload)],
     );
     const event = eventResult.rows[0];
 
