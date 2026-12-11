@@ -19,6 +19,7 @@ services:
     build:
       context: .
       dockerfile: apps/api/Dockerfile
+    image: webhooked-api
     environment:
       DATABASE_URL: postgres://webhook:webhook@postgres:5432/webhook_dev
     ports:
@@ -28,9 +29,7 @@ services:
         condition: service_completed_successfully
   
   migrate:
-    build:
-      context: .
-      dockerfile: apps/api/Dockerfile
+    image: webhooked-api
     command: ["node", "scripts/migrate.mjs"]
     environment:
       DATABASE_URL: postgres://webhook:webhook@postgres:5432/webhook_dev
