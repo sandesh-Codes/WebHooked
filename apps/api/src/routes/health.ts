@@ -1,11 +1,12 @@
-import { SERVICE_NAME } from "@my-project/shared";
 import { Router } from "express";
 import { pool } from "../db.js";
 
 export const healthRouter = Router();
 
+let serviceName = "webhooked";
+
 healthRouter.get("/", (_req, res) => {
-  res.json({ status: "ok", service: SERVICE_NAME });
+  res.json({ status: "ok", service: serviceName });
 });
 
 healthRouter.get("/db", async (_req, res) => {

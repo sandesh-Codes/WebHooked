@@ -1,6 +1,5 @@
 import express from "express";
 import type { ErrorRequestHandler } from "express";
-import { SERVICE_NAME } from "@my-project/shared";
 import { healthRouter } from "./routes/health.js";
 import { endpointsRouter } from "./routes/endpoints.js";
 import { eventsRouter } from "./routes/events.js";
@@ -37,6 +36,7 @@ const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
 
 app.use(errorHandler);
 
+let serviceName = "webhooked";
 app.listen(port, () => {
-  console.log(`${SERVICE_NAME} api listening on port ${port}`);
+  console.log(`${serviceName} api listening on port ${port}`);
 });
