@@ -34,4 +34,7 @@ jobs:
 
       - run: npm ci
       - run: npm run build --workspaces --if-present
+      - run: node scripts/migrate.mjs
+        env:
+          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
       - run: npm test
