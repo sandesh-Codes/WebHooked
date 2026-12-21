@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { signPayload } from "./sign.js";
+import { signPayload } from "../src/sign.js";
 
 describe("signPayload", () => {
   it("returns a 64-character hex string", () => {
