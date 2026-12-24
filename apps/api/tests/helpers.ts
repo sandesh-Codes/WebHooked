@@ -17,7 +17,7 @@ export async function createCustomer(name: string) {
 
 export async function resetDb() {
   await pool.query(
-    'TRUNCATE customers, merchants, endpoints, events, deliveries',
+    'TRUNCATE customers, merchants, endpoints, events, deliveries, users',
   );
 }
 

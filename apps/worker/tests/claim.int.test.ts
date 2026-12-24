@@ -5,7 +5,7 @@ import { claimNextDelivery } from '../src/claim.js';
 const pool = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL });
 
 beforeEach(async () => {
-  await pool.query('TRUNCATE customers, merchants, endpoints, events, deliveries');
+  await pool.query('TRUNCATE customers, merchants, endpoints, events, deliveries, users');
 });
 
 afterAll(async () => {

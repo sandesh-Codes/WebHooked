@@ -9,7 +9,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await pool.query(
-    'TRUNCATE customers, merchants, endpoints, events, deliveries'
+    'TRUNCATE customers, merchants, endpoints, events, deliveries, users'
   );
 });
 
