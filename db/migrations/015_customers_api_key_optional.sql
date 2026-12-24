@@ -1,0 +1,1 @@
+ALTER TABLE customers ALTER COLUMN api_key_hash DROP NOT NULL;

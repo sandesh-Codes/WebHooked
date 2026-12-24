@@ -7,7 +7,7 @@ vi.hoisted(() => {
 import request from 'supertest';
 import { app } from '../src/app.js';
 import { pool } from '../src/db.js';
-import { createCustomer, resetDb } from './helpers.js';
+import { createCustomer, resetDb } from '../src/helpers.js';
 
 beforeEach(async () => {
   await resetDb();
@@ -41,5 +41,22 @@ describe('API key authentication', () => {
 
     expect(res.status).toBe(401);
     expect(res.body.error).toBe('missing api key');
+  });
+
+   it('does not let a customer with no api key in', async () => {
+    await pool.query(
+      'INSERT INTO customers (name, api_key_hash) VALUES ($1, NULL)',
+      ['Keyless'],
+    );
+
+    const withRandomKey = await request(app)
+      .get('/merchants')
+      .set('x-api-key', 'not-a-real-key');
+    expect(withRandomKey.status).toBe(401);
+    expect(withRandomKey.body.error).toBe('invalid api key');
+
+    const withNoKey = await request(app).get('/merchants');
+    expect(withNoKey.status).toBe(401);
+    expect(withNoKey.body.error).toBe('missing api key');
   });
 });

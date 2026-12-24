@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { pool } from '../src/db.js';
+import { pool } from './db.js';
 import request from 'supertest';
-import { app } from '../src/app.js';
+import { app } from './app.js';
 
 export async function createCustomer(name: string) {
   const apiKey = randomBytes(16).toString('hex');
