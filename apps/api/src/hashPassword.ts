@@ -29,5 +29,5 @@ export async function hashPassword(password: string): Promise<string> {
     p: P,
     maxmem: maxMemory,
   });
-  return `${salt.toString("hex")}:${hash.toString("hex")}`;
+  return ["scrypt", N, R, P, salt.toString("hex"), hash.toString("hex")].join("$");
 }
