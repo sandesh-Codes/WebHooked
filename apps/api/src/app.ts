@@ -5,6 +5,7 @@ import { endpointsRouter } from "./routes/endpoints.js";
 import { eventsRouter } from "./routes/events.js";
 import { requireApiKey } from "./middleware/auth.js";
 import { merchantsRouter } from "./routes/merchants.js";
+import { signupRouter } from "./routes/signup.js";
 
 export const app = express();
 app.use(express.json());
@@ -13,6 +14,7 @@ app.use("/health", healthRouter);
 app.use("/endpoints", requireApiKey, endpointsRouter);
 app.use("/events", requireApiKey, eventsRouter);
 app.use("/merchants", requireApiKey, merchantsRouter);
+app.use("/signup", signupRouter);
 
 const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   const status =

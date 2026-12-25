@@ -7,7 +7,7 @@ vi.hoisted(() => {
 import request from 'supertest';
 import { app } from '../src/app.js';
 import { pool } from '../src/db.js';
-import { createCustomer, resetDb } from './helpers.js';
+import { createCustomer, resetDb } from '../src/helpers.js';
 
 beforeEach(async () => {
   await resetDb();
