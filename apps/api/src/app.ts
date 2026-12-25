@@ -7,9 +7,12 @@ import { requireApiKey } from "./middleware/auth.js";
 import { merchantsRouter } from "./routes/merchants.js";
 import { signupRouter } from "./routes/signup.js";
 import { loginRouter } from "./routes/login.js";
+import cookieParser from "cookie-parser";
+import { sessionRouter } from "./routes/session.js";
 
 export const app = express();
 app.use(express.json());
+app.use(cookieParser());
 
 app.use("/health", healthRouter);
 app.use("/endpoints", requireApiKey, endpointsRouter);
@@ -17,6 +20,7 @@ app.use("/events", requireApiKey, eventsRouter);
 app.use("/merchants", requireApiKey, merchantsRouter);
 app.use("/signup", signupRouter);
 app.use("/login", loginRouter);
+app.use(sessionRouter);
 
 const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   const status =
